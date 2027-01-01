@@ -2,17 +2,22 @@
 <html lang="es">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<style>body{margin:0}</style>
 <title>Feliz 2027</title>
+<meta name="claude:search" content="Tarjeta animada de Año Nuevo 2027: el año se forma con caracteres ASCII voladores, cohetes y fuegos artificiales sobre siluetas de una ciudad y gente brindando. Tiene cuenta regresiva y se puede tocar para lanzar cohetes.">
+<meta name="claude:viewport-fit-sides" content="cover">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
 <style>
-body{margin:0;background:#070a22;color:#f4f1ff;font-family:"Space Mono",ui-monospace,Menlo,monospace;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+/* un solo cielo animado; el texto arriba, la fiesta abajo */
+:root{--bg:#070a22;--fg:#f4f1ff;--gold:#ffd166;--sky:#8fe8ff;color-scheme:dark}
+body{background:var(--bg);color:var(--fg);font-family:"Space Mono",ui-monospace,Menlo,monospace;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
 canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
-main{position:relative;pointer-events:none;padding:28px 16px 260px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;text-shadow:0 0 8px #070a22,0 0 16px #070a22}
-h1{margin:0;font-size:26px;letter-spacing:.55em;padding-left:.55em;color:#8fe8ff}
+main{position:relative;pointer-events:none;padding-block:28px 260px;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;text-shadow:0 0 8px #070a22,0 0 16px #070a22}
+h1{margin:0;font-size:26px;letter-spacing:.55em;padding-left:.55em;color:var(--sky)}
 #year{width:min(100%,460px);aspect-ratio:27/9}
-#count{margin:0;font-size:15px;font-weight:700;color:#ffd166;font-variant-numeric:tabular-nums}
+#count{margin:0;font-size:15px;font-weight:700;color:var(--gold);font-variant-numeric:tabular-nums}
 p{margin:0;max-width:30ch;font-size:14px;line-height:1.7}
-small{font-size:11px;color:#8fe8ff}
+small{font-size:11px;color:var(--sky)}
 </style>
 <canvas id="c" aria-hidden="true"></canvas>
 <main>
@@ -33,7 +38,7 @@ stars=Array.from({length:90},()=>({x:R(0,W),y:R(0,H*.75),p:R(0,6),s:R(.5,1.8)}))
 city=[];for(let bx=-10;bx<W;){const w=R(34,62),h=R(70,175),win=[];for(let wy=12;wy<h-70;wy+=15)for(let wx=7;wx<w-10;wx+=12)if(Math.random()<.45)win.push([wx,wy,R(0,6)]);city.push({x:bx,w,h,win});bx+=w+2}
 const b=box.getBoundingClientRect(),cw=b.width/27,ch=b.height/7,old=letters;letters=[];
 ART.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='#'){const o=old[letters.length];letters.push({tx:b.left+(i+.5)*cw,ty:b.top+scrollY+(j+.5)*ch,x:o?o.x:R(0,W),y:o?o.y:R(0,H),s:Math.min(cw*1.5,ch*1.15),d:i*3+j*2})}}))}
-function launch(tx,ty){const sx=tx+R(-30,30);rockets.push({x:sx,sx,tx,ty,t:0,col:pick()})}
+function launch(tx,ty){rockets.push({x:tx+R(-30,30),y:H,sx:0,tx,ty,t:0,col:pick()});const k=rockets[rockets.length-1];k.sx=k.x}
 function burst(px,py,col){const type=Math.random()*3|0,n=70;
 for(let i=0;i<n;i++){const a=i/n*6.283;let vx,vy;
 if(type===0){const v=R(1,4.5);vx=Math.cos(a)*v;vy=Math.sin(a)*v}
@@ -55,4 +60,30 @@ x.fillStyle='#fff';for(const s of stars){x.globalAlpha=.35+.35*Math.sin(t*2+s.p)
 x.textAlign='center';x.textBaseline='middle';
 if(!still&&t-last>.65){last=t;launch(R(W*.1,W*.9),R(H*.07,H*.5))}
 x.globalCompositeOperation='lighter';
-rockets=rockets.filter(k=>{k.t+=.022;const e=1-
+rockets=rockets.filter(k=>{k.t+=.022;const e=1-(1-k.t)**2,py=H+(k.ty-H)*e,px=k.sx+(k.tx-k.sx)*e;
+for(let i=0;i<9;i++){x.globalAlpha=1-i/9;x.fillStyle=i?'#ffb347':'#fff';x.fillRect(px+R(-1.5,1.5),py+i*7*(1-k.t+.2),2.5,5)}
+if(k.t<1)return true;burst(k.tx,k.ty,k.col);return false});
+sparks=sparks.filter(p=>{if(p.flash){p.l-=.08;if(p.l<=0)return false;x.globalAlpha=p.l*.35;x.fillStyle=p.col;x.beginPath();x.arc(p.x,p.y,90*(1.2-p.l),0,7);x.fill();return true}
+p.h.push([p.x,p.y]);if(p.h.length>6)p.h.shift();p.x+=p.vx;p.y+=p.vy;p.vx*=.965;p.vy=p.vy*.965+.035;p.l-=p.d;if(p.l<=0)return false;
+x.strokeStyle=x.fillStyle=p.col;x.lineWidth=1.6;x.globalAlpha=p.l*.5;x.beginPath();x.moveTo(...p.h[0]);x.lineTo(p.x,p.y);x.stroke();
+x.globalAlpha=p.l;x.font='700 13px monospace';x.fillText(p.l>.5?'*':(Math.random()<.5?'+':'.'),p.x,p.y);return true});
+x.globalCompositeOperation='source-over';
+for(const l of letters){const go=still||age*30>l.d;if(go){l.x+=(l.tx-l.x)*(still?1:.09);l.y+=(l.ty-l.y)*(still?1:.09)}
+const wave=still?0:Math.sin(t*3-l.d*.15)*2.5,shine=((t*18-l.d)%90+90)%90<9;
+x.globalAlpha=go?1:.25;x.font='700 '+l.s+'px "Space Mono",monospace';x.shadowColor='#ff9f1c';x.shadowBlur=shine?22:9;x.fillStyle=shine?'#fff':'#ffd166';x.fillText('#',l.x,l.y-scrollY+wave)}
+x.shadowBlur=0;x.globalAlpha=1;
+for(const b of city){x.fillStyle='#0d0b2b';x.fillRect(b.x,H-b.h,b.w,b.h);x.fillRect(b.x+b.w/2-1,H-b.h-10,2,10);
+x.fillStyle='#ffd98a';for(const w of b.win){x.globalAlpha=Math.sin(t*.6+w[2]*9)>-.7?.75:.15;x.fillRect(b.x+w[0],H-b.h+w[1],4,6)}x.globalAlpha=1}
+x.fillStyle='#02030c';x.beginPath();x.moveTo(0,H);x.lineTo(0,H-28);x.quadraticCurveTo(W/2,H-55,W,H-28);x.lineTo(W,H);x.fill();
+const n=Math.max(4,Math.min(12,W/70|0));for(let i=0;i<n;i++)person((i+.5)*W/n,H-26,[1,.85,1.1,.9][i%4],t,i);
+if(!still){if(confetti.length<60)confetti.push({x:R(0,W),y:-10,v:R(.6,1.8),p:R(0,6),col:pick()});
+confetti=confetti.filter(f=>{f.y+=f.v;f.p+=.07;x.fillStyle=f.col;x.globalAlpha=.85;x.fillRect(f.x+Math.sin(f.p)*14,f.y,5*Math.abs(Math.cos(f.p))+1,7);return f.y<H})}
+requestAnimationFrame(frame)}
+function tick(){let s=Math.ceil((new Date(2027,0,1)-Date.now())/1000);
+if(s<=0){count.textContent='✨ ¡Ya es 2027! ✨';return}
+const d=Math.floor(s/86400),f=n=>String(n).padStart(2,'0');
+count.textContent='Faltan '+(d?d+' d ':'')+f(Math.floor(s/3600)%24)+':'+f(Math.floor(s/60)%60)+':'+f(s%60)}
+tick();setInterval(tick,1000);
+addEventListener('pointerdown',e=>launch(e.clientX,e.clientY));
+setup();addEventListener('resize',setup);requestAnimationFrame(frame);
+</script>
