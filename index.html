@@ -1,0 +1,58 @@
+<!doctype html>
+<html lang="es">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Feliz 2027</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Space+Mono:wght@400;700&display=swap">
+<style>
+body{margin:0;background:#070a22;color:#f4f1ff;font-family:"Space Mono",ui-monospace,Menlo,monospace;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+canvas{position:fixed;inset:0;width:100%;height:100%;display:block}
+main{position:relative;pointer-events:none;padding:28px 16px 260px;display:flex;flex-direction:column;align-items:center;gap:14px;text-align:center;text-shadow:0 0 8px #070a22,0 0 16px #070a22}
+h1{margin:0;font-size:26px;letter-spacing:.55em;padding-left:.55em;color:#8fe8ff}
+#year{width:min(100%,460px);aspect-ratio:27/9}
+#count{margin:0;font-size:15px;font-weight:700;color:#ffd166;font-variant-numeric:tabular-nums}
+p{margin:0;max-width:30ch;font-size:14px;line-height:1.7}
+small{font-size:11px;color:#8fe8ff}
+</style>
+<canvas id="c" aria-hidden="true"></canvas>
+<main>
+<h1>FELIZ</h1>
+<div id="year" role="img" aria-label="2027"></div>
+<p id="count" role="timer"></p>
+<p>Que 2027 te traiga salud, amor y muchos motivos para brindar.</p>
+<small>Toca el cielo para lanzar cohetes</small>
+</main>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),box=document.getElementById('year'),count=document.getElementById('count');
+const still=matchMedia('(prefers-reduced-motion: reduce)').matches;
+const R=(a,b)=>a+Math.random()*(b-a),COL=['#ffd166','#ff7aa8','#6fe3ff','#b6ff8a','#c9a2ff','#ffffff'],pick=()=>COL[Math.random()*COL.length|0];
+const ART=[" ####   ####   ####  ######","#    # #    # #    #      #","     # #    #      #     # ","   ##  #    #    ##     #  "," ##    #    #  ##      #   ","#      #    # #        #   ","######  ####  ######   #   "];
+let W,H,stars,city,letters=[],rockets=[],sparks=[],confetti=[];
+function setup(){const r=Math.min(devicePixelRatio||1,2);W=innerWidth;H=innerHeight;c.width=W*r;c.height=H*r;x.setTransform(r,0,0,r,0,0);
+stars=Array.from({length:90},()=>({x:R(0,W),y:R(0,H*.75),p:R(0,6),s:R(.5,1.8)}));
+city=[];for(let bx=-10;bx<W;){const w=R(34,62),h=R(70,175),win=[];for(let wy=12;wy<h-70;wy+=15)for(let wx=7;wx<w-10;wx+=12)if(Math.random()<.45)win.push([wx,wy,R(0,6)]);city.push({x:bx,w,h,win});bx+=w+2}
+const b=box.getBoundingClientRect(),cw=b.width/27,ch=b.height/7,old=letters;letters=[];
+ART.forEach((row,j)=>[...row].forEach((v,i)=>{if(v==='#'){const o=old[letters.length];letters.push({tx:b.left+(i+.5)*cw,ty:b.top+scrollY+(j+.5)*ch,x:o?o.x:R(0,W),y:o?o.y:R(0,H),s:Math.min(cw*1.5,ch*1.15),d:i*3+j*2})}}))}
+function launch(tx,ty){const sx=tx+R(-30,30);rockets.push({x:sx,sx,tx,ty,t:0,col:pick()})}
+function burst(px,py,col){const type=Math.random()*3|0,n=70;
+for(let i=0;i<n;i++){const a=i/n*6.283;let vx,vy;
+if(type===0){const v=R(1,4.5);vx=Math.cos(a)*v;vy=Math.sin(a)*v}
+else if(type===1){const v=i%2?3.8:2;vx=Math.cos(a)*v;vy=Math.sin(a)*v}
+else{vx=16*Math.sin(a)**3/5;vy=-(13*Math.cos(a)-5*Math.cos(2*a)-2*Math.cos(3*a)-Math.cos(4*a))/5}
+sparks.push({x:px,y:py,vx,vy,l:1,d:R(.009,.017),col,h:[]})}
+sparks.push({flash:1,x:px,y:py,col,l:1})}
+function person(px,base,s,t,i){const jump=still?0:Math.max(0,Math.sin(t*4+i*1.7))*9*s,y=base-jump,wave=still?0:Math.sin(t*5+i)*6;
+x.strokeStyle=x.fillStyle='#02030c';x.lineCap='round';
+const line=(w,...p)=>{x.lineWidth=w*s;x.beginPath();x.moveTo(px+p[0]*s,y+p[1]*s);for(let k=2;k<p.length;k+=2)x.lineTo(px+p[k]*s,y+p[k+1]*s);x.stroke()};
+line(9,-9,6,-6,-30);line(9,9,6,6,-30);line(22,0,-34,0,-52);
+x.beginPath();x.arc(px,y-74*s,11*s,0,7);x.fill();
+line(7,-9,-55,-22,-66,-24+wave,-88);line(7,9,-55,22,-66,24-wave,-88);
+if(i%2===0){const gx=px+(24-wave)*s,gy=y-92*s;x.strokeStyle=COL[0];x.lineWidth=2;x.beginPath();x.moveTo(gx-6*s,gy-14*s);x.lineTo(gx,gy-3*s);x.lineTo(gx+6*s,gy-14*s);x.closePath();x.moveTo(gx,gy-3*s);x.lineTo(gx,gy+5*s);x.stroke()}}
+let last=0,start=null;
+function frame(ms){const t=ms/1000;start??=t;const age=t-start;
+const g=x.createLinearGradient(0,0,0,H);g.addColorStop(0,'#070a22');g.addColorStop(.65,'#1b1450');g.addColorStop(1,'#6a2a63');x.globalAlpha=1;x.fillStyle=g;x.fillRect(0,0,W,H);
+x.fillStyle='#fff';for(const s of stars){x.globalAlpha=.35+.35*Math.sin(t*2+s.p);x.fillRect(s.x,s.y,s.s,s.s)}
+x.textAlign='center';x.textBaseline='middle';
+if(!still&&t-last>.65){last=t;launch(R(W*.1,W*.9),R(H*.07,H*.5))}
+x.globalCompositeOperation='lighter';
+rockets=rockets.filter(k=>{k.t+=.022;const e=1-
